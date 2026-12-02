@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff6a00">
+<link rel="manifest" href="manifest.webmanifest">
+<title>GameZone</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f1f2f4;--card:#fff;--tx:#1d2027;--mut:#7b828f;--ac:#ff6a00;--bd:#e4e6ea;--er:#dc2626}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:72px}
+header{position:sticky;top:0;background:var(--ac);color:#fff;padding:10px 14px;z-index:5;display:flex;align-items:center;gap:8px;padding-top:calc(10px + env(safe-area-inset-top))}
+h1{font-size:19px;flex:1}h1 small{font-size:11px;font-weight:400;background:#0003;padding:2px 7px;border-radius:8px;margin-left:4px}
+#inst{display:none;background:#fff;color:var(--ac);padding:7px 12px;font-size:13px}
+h2{font-size:17px;margin:14px 0 8px}
+main{padding:12px 12px;max-width:680px;margin:auto}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:8px}
+button{border:0;border-radius:10px;padding:10px 14px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{background:#c5c9d1}
+button.g{background:var(--card);color:var(--ac);border:1px solid var(--bd)}
+button.d{background:var(--er)}button.w{width:100%}
+.bar{display:flex;gap:8px}.bar select{width:auto}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:4px}
+.chips button{white-space:nowrap;background:var(--card);color:var(--tx);border:1px solid var(--bd);padding:7px 12px;font-weight:500}
+.chips button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p{background:var(--card);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.img{position:relative;aspect-ratio:10/7;border-radius:10px;background:linear-gradient(135deg,#fff3ea,#eef0f6);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.img svg,.img img{width:100%;height:100%;object-fit:contain;padding:6px}
+.bdg{position:absolute;top:6px;left:6px;background:var(--er);color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.nm{font-weight:600;font-size:14px;line-height:1.25;min-height:35px}
+.m{color:var(--mut);font-size:12.5px}.pr{font-size:18px;font-weight:800}.pr s{font-size:12px;color:var(--mut);font-weight:400;margin-left:4px}
+.st{color:#f5a300}
+.row{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:8px;margin-bottom:8px}
+.row>div{flex:1;min-width:0}.row .img{flex:none;width:64px;aspect-ratio:1}
+.q{display:flex;align-items:center;gap:8px;flex:none}.q button{padding:3px 11px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:10px 4px;font-size:12px;font-weight:500}
+nav button.on{color:var(--ac)}
+#t{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tx);color:#fff;padding:10px 16px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+#t.s{opacity:1}
+#md{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:20}
+#md>div{background:var(--card);width:100%;max-width:680px;margin:auto;border-radius:18px 18px 0 0;padding:14px;max-height:90vh;overflow:auto}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--bg);color:var(--mut)}
+</style></head>
+<body>
+<header><h1>🎮 GameZone<small id="mode"></small></h1><button id="inst" onclick="install()">Установить</button></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="md" onclick="if(event.target==this)this.style.display='none'"><div id="mc"></div></div>
+<div id="t"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const D='#2b2f3a',O='#ff6a00',L='#9aa3b2';
+const ART={
+mouse:`<rect x="37" y="6" width="26" height="56" rx="13" fill="${D}"/><path d="M50 6v20" stroke="${O}" stroke-width="2"/><rect x="47.5" y="13" width="5" height="9" rx="2.5" fill="${O}"/><path d="M43 52h14" stroke="${O}" stroke-width="2"/>`,
+keyboard:`<rect x="8" y="18" width="84" height="36" rx="5" fill="${D}"/><path d="M14 27h72M14 35h72M14 43h72" stroke="${O}" stroke-width="5" stroke-dasharray="6 3"/><rect x="32" y="47" width="36" height="3" rx="1.5" fill="${L}"/>`,
+headset:`<path d="M22 40V34a28 28 0 0 1 56 0v6" fill="none" stroke="${D}" stroke-width="6"/><rect x="14" y="36" width="14" height="22" rx="6" fill="${O}"/><rect x="72" y="36" width="14" height="22" rx="6" fill="${O}"/><path d="M22 58q2 8 14 8" fill="none" stroke="${D}" stroke-width="3"/>`,
+monitor:`<rect x="10" y="6" width="80" height="46" rx="4" fill="${D}"/><rect x="14" y="10" width="72" height="38" rx="2" fill="url(#g)"/><rect x="46" y="52" width="8" height="8" fill="${L}"/><rect x="34" y="60" width="32" height="4" rx="2" fill="${L}"/>`,
+gamepad:`<rect x="12" y="18" width="76" height="36" rx="18" fill="${D}"/><path d="M28 28v16M20 36h16" stroke="${O}" stroke-width="4"/><circle cx="69" cy="30" r="4" fill="${O}"/><circle cx="78" cy="37" r="4" fill="${L}"/><circle cx="60" cy="37" r="4" fill="${L}"/><circle cx="46" cy="46" r="4" fill="${L}"/>`,
+gpu:`<rect x="8" y="16" width="84" height="38" rx="4" fill="${D}"/><circle cx="34" cy="35" r="13" fill="#1a1d25" stroke="${O}" stroke-width="2"/><circle cx="66" cy="35" r="13" fill="#1a1d25" stroke="${O}" stroke-width="2"/><path d="M34 26v18M25 35h18M66 26v18M57 35h18" stroke="${L}" stroke-width="2"/><rect x="8" y="54" width="44" height="4" fill="${L}"/>`,
+chair:`<rect x="33" y="4" width="34" height="36" rx="10" fill="${O}" stroke="${D}" stroke-width="3"/><rect x="27" y="40" width="46" height="9" rx="4" fill="${D}"/><rect x="48" y="49" width="4" height="10" fill="${L}"/><path d="M28 64h44" stroke="${D}" stroke-width="4" stroke-linecap="round"/>`,
+console:`<rect x="30" y="4" width="40" height="60" rx="8" fill="${D}"/><rect x="30" y="4" width="14" height="60" rx="7" fill="${O}"/><circle cx="58" cy="16" r="3" fill="${L}"/><rect x="50" y="50" width="14" height="3" rx="1.5" fill="${L}"/>`,
+ssd:`<rect x="16" y="12" width="68" height="44" rx="6" fill="${D}"/><rect x="24" y="20" width="30" height="13" rx="2" fill="${O}"/><rect x="60" y="20" width="16" height="13" rx="2" fill="${L}"/><path d="M24 44h52" stroke="${L}" stroke-width="2" stroke-dasharray="3 3"/>`,
+laptop:`<rect x="20" y="8" width="60" height="40" rx="3" fill="${D}"/><rect x="24" y="12" width="52" height="32" fill="url(#g)"/><path d="M8 52h84l-6 9H14z" fill="${L}"/>`
+};
+const RU={mouse:'Мышь',keyboard:'Клавиатура',headset:'Наушники',monitor:'Монитор',gamepad:'Геймпад',gpu:'Видеокарта',chair:'Кресло',console:'Консоль',ssd:'SSD',laptop:'Ноутбук'};
+const svg=t=>`<svg viewBox="0 0 100 70"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a00"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>${ART[t]||ART.console}</svg>`;
+const pic=p=>{const i=p.image||'';return /^https?:/.test(i)?`<img src="${esc(i)}" loading="lazy" alt="" onerror="this.outerHTML=svg('console')">`:svg(i.replace('svg:',''))};
+const DEMO=[
+['Мышь Kraken X1',3490,4290,'mouse',4.8,'Игровая мышь 26000 DPI, 8 кнопок, RGB'],
+['Клавиатура Nova K87',5990,0,'keyboard',4.7,'Механическая, красные свичи, hot-swap'],
+['Гарнитура Echo 7.1',4590,5490,'headset',4.6,'Виртуальный звук 7.1, съёмный микрофон'],
+['Монитор Vortex 27" 165Гц',21990,24990,'monitor',4.9,'IPS 2560×1440, 1 мс, HDR400'],
+['Геймпад Pulse Pro',4990,0,'gamepad',4.5,'Беспроводной, вибрация, 40 часов работы'],
+['Видеокарта Titan RTX 12GB',54990,59990,'gpu',4.8,'12 ГБ GDDR6X, трассировка лучей'],
+['Кресло Throne GT',15990,18990,'chair',4.4,'Эргономичная спинка, регулировка 4D'],
+['Консоль Orbit S',39990,0,'console',4.9,'1 ТБ, 4K 60 FPS, два геймпада'],
+['SSD Flash 1TB NVMe',7490,8990,'ssd',4.7,'Скорость чтения до 7000 МБ/с'],
+['Ноутбук Blaze 16"',109990,119990,'laptop',4.8,'Ryzen 7, 16 ГБ, 1 ТБ SSD, 165 Гц']
+].map((a,i)=>({id:'d'+i,name:a[0],price:a[1],old_price:a[2],category:RU[a[3]],image:'svg:'+a[3],rating:a[4],description:a[5],stock:10}));
+
+let cfg=LS.get('cfg',{url:'',key:''}),sb=null,user=null,products=[],cart=LS.get('cart',{}),tab='shop',cat='Все',q='',sort='';
+function connect(){sb=null;if(cfg.url&&cfg.key&&window.supabase){try{sb=supabase.createClient(cfg.url,cfg.key)}catch(e){toast('Ошибка ключей')}}$('#mode').textContent=sb?'online':'демо'}
+function toast(m){const t=$('#t');t.textContent=m;t.className='s';setTimeout(()=>t.className='',2000)}
+async function load(){
+  if(sb){const {data,error}=await sb.from('products').select('*').order('created_at');
+    if(error){toast('Supabase: '+error.message);products=[]}else products=data;
+    const s=await sb.auth.getSession();user=s.data.session?.user||null}
+  else products=LS.get('products',DEMO);
+  render();
+}
+const saveCart=()=>LS.set('cart',cart);
+const cartItems=()=>Object.entries(cart).map(([id,n])=>({p:products.find(x=>x.id==id),n})).filter(x=>x.p);
+const total=()=>cartItems().reduce((s,x)=>s+x.p.price*x.n,0);
+const cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const fmt=n=>Number(n).toLocaleString('ru-RU');
+function add(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];saveCart();render()}
+function go(t){tab=t;render();scrollTo(0,0)}
+function render(){
+  $('#nav').innerHTML=[['shop','🏠','Каталог'],['cart','🛒','Корзина'+(cnt()?' ('+cnt()+')':'')],['admin','⚙️','Админ'],['set','🔌','Supabase']]
+    .map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')">${i}<br>${l}</button>`).join('');
+  $('#app').innerHTML={shop:vShop,cart:vCart,admin:vAdmin,set:vSet}[tab]();
+  if(tab=='admin'&&(!sb||user))loadOrders();
+}
+function filtered(){
+  let l=products.filter(p=>(cat=='Все'||p.category==cat)&&p.name.toLowerCase().includes(q.toLowerCase()));
+  if(sort=='a')l.sort((x,y)=>x.price-y.price);if(sort=='d')l.sort((x,y)=>y.price-x.price);
+  return l;
+}
+function vShop(){
+  const cats=['Все',...new Set(products.map(p=>p.category).filter(Boolean))];
+  return `<div class="bar"><input placeholder="🔍 Найти устройство" value="${esc(q)}" oninput="q=this.value;grid()" style="flex:1">
+  <select onchange="sort=this.value;grid()"><option value="">Сортировка</option><option value="a" ${sort=='a'?'selected':''}>Дешевле</option><option value="d" ${sort=='d'?'selected':''}>Дороже</option></select></div>
+  <div class="chips">${cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat=this.dataset.c;render()" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <div class="grid" id="g">${gridHtml()}</div>`;
+}
+function gridHtml(){
+  const l=filtered();if(!l.length)return '<p class="m">Ничего не найдено</p>';
+  return l.map(p=>{const disc=p.old_price>p.price?Math.round(100-p.price/p.old_price*100):0;
+  return `<div class="p" onclick="show('${p.id}')"><div class="img">${pic(p)}${disc?`<span class="bdg">−${disc}%</span>`:''}</div>
+  <div class="nm">${esc(p.name)}</div><div class="m"><span class="st">★</span> ${p.rating||'—'} · ${esc(p.category)}</div>
+  <div class="pr">${fmt(p.price)} ₽${disc?`<s>${fmt(p.old_price)}</s>`:''}</div>
+  <button onclick="event.stopPropagation();add('${p.id}',1);toast('В корзине')" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Нет в наличии':'Купить'}</button></div>`}).join('');
+}
+const grid=()=>{$('#g').innerHTML=gridHtml()};
+function show(id){
+  const p=products.find(x=>x.id==id);if(!p)return;
+  $('#mc').innerHTML=`<div class="img" style="aspect-ratio:16/10">${pic(p)}</div><h2>${esc(p.name)}</h2>
+  <div class="m"><span class="st">★</span> ${p.rating||'—'} · ${esc(p.category)} · в наличии: ${p.stock}</div>
+  <p style="margin:10px 0">${esc(p.description)}</p><div class="pr" style="margin-bottom:10px">${fmt(p.price)} ₽</div>
+  <button class="w" onclick="add('${p.id}',1);$('#md').style.display='none';toast('В корзине')" ${p.stock<=0?'disabled':''}>В корзину</button>`;
+  $('#md').style.display='flex';
+}
+function vCart(){
+  const it=cartItems();
+  if(!it.length)return '<h2>Корзина пуста</h2><button onclick="go(\'shop\')">В каталог</button>';
+  return `<h2>Корзина</h2>${it.map(({p,n})=>`<div class="row"><div class="img">${pic(p)}</div>
+  <div><b>${esc(p.name)}</b><div class="pr" style="font-size:15px">${fmt(p.price*n)} ₽</div></div>
+  <div class="q"><button class="g" onclick="add('${p.id}',-1)">−</button>${n}<button class="g" onclick="add('${p.id}',1)">+</button></div></div>`).join('')}
+  <h2>Итого: ${fmt(total())} ₽</h2>
+  <input id="cn" placeholder="Имя"><input id="cp" type="tel" placeholder="Телефон"><textarea id="ca" placeholder="Адрес доставки" rows="2"></textarea>
+  <button class="w" onclick="order()">Оформить заказ</button>`;
+}
+async function order(){
+  const o={customer_name:$('#cn').value.trim(),phone:$('#cp').value.trim(),address:$('#ca').value.trim(),
+    items:cartItems().map(x=>({id:x.p.id,name:x.p.name,price:x.p.price,qty:x.n})),total:total()};
+  if(!o.customer_name||o.phone.length<5||!o.address)return toast('Заполните все поля');
+  if(sb){const {error}=await sb.from('orders').insert(o);if(error)return toast('Ошибка: '+error.message)}
+  else{const os=LS.get('orders',[]);os.unshift({...o,id:Date.now(),created_at:new Date().toISOString()});LS.set('orders',os)}
+  cart={};saveCart();toast('Заказ оформлен ✅');go('shop');
+}
+function vAdmin(){
+  if(sb&&!user)return `<h2>Вход администратора</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Пароль">
+  <button class="w" onclick="login()">Войти</button>`;
+  return `<h2>Новый товар</h2><input id="an" placeholder="Название"><input id="ap" type="number" placeholder="Цена">
+  <input id="ao" type="number" placeholder="Старая цена (необязательно)">
+  <select id="at">${Object.entries(RU).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+  <input id="ai" placeholder="Ссылка на фото (необязательно)"><input id="as" type="number" placeholder="Остаток" value="10">
+  <input id="ad" placeholder="Описание"><button class="w" onclick="addProd()">Добавить</button>
+  <h2>Товары</h2>${products.map(p=>`<div class="row"><div class="img">${pic(p)}</div><div><b>${esc(p.name)}</b><div class="m">${fmt(p.price)} ₽ · ост. ${p.stock}</div></div>
+  <button class="d" onclick="delProd('${p.id}')">✕</button></div>`).join('')}
+  <h2>Заказы</h2><div id="ord" class="m">Загрузка…</div>
+  ${user?'<button class="g w" style="margin-top:10px" onclick="logout()">Выйти</button>':''}`;
+}
+async function loadOrders(){
+  const el=$('#ord');if(!el)return;let os;
+  if(sb){const {data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false});if(error){el.textContent=error.message;return}os=data}
+  else os=LS.get('orders',[]);
+  el.innerHTML=os.length?os.map(o=>`<div class="row"><div><b>${esc(o.customer_name)}</b> · ${esc(o.phone)}<div class="m">${esc(o.address)}</div>
+  <div class="m">${o.items.map(i=>esc(i.name)+'×'+i.qty).join(', ')}</div></div><b>${fmt(o.total)} ₽</b></div>`).join(''):'Заказов пока нет';
+}
+async function login(){const {data,error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});if(error)return toast('Ошибка входа');user=data.user;render()}
+async function logout(){await sb.auth.signOut();user=null;render()}
+async function addProd(){
+  const t=$('#at').value,url=$('#ai').value.trim();
+  const p={name:$('#an').value.trim(),price:+$('#ap').value,old_price:+$('#ao').value||0,category:RU[t],image:url||'svg:'+t,
+    stock:+$('#as').value||0,rating:4.5,description:$('#ad').value.trim()};
+  if(!p.name||!(p.price>0))return toast('Укажите название и цену');
+  if(sb){const {error}=await sb.from('products').insert(p);if(error)return toast(error.message);await load()}
+  else{p.id='l'+Date.now();products.push(p);LS.set('products',products);render()}
+  toast('Добавлено');
+}
+async function delProd(id){
+  if(!confirm('Удалить товар?'))return;
+  if(sb){const {error}=await sb.from('products').delete().eq('id',id);if(error)return toast(error.message);await load()}
+  else{products=products.filter(p=>p.id!=id);LS.set('products',products);render()}
+}
+function vSet(){
+  return `<h2>Подключение к Supabase</h2><p class="m" style="margin-bottom:8px">Project Settings → API. Сначала выполните schema.sql.</p>
+  <input id="u" placeholder="Project URL (https://xxx.supabase.co)" value="${esc(cfg.url)}"><input id="k" placeholder="anon public key" value="${esc(cfg.key)}">
+  <button class="w" onclick="saveCfg()">Сохранить и подключить</button>
+  <button class="g w" style="margin-top:8px" onclick="cfg={url:'',key:''};LS.set('cfg',cfg);connect();load()">Отключить (демо-режим)</button>`;
+}
+function saveCfg(){cfg={url:$('#u').value.trim(),key:$('#k').value.trim()};LS.set('cfg',cfg);connect();tab='shop';load();toast('Подключаюсь…')}
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#inst').style.display='block'});
+function install(){if(dp){dp.prompt();dp=null;$('#inst').style.display='none'}}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+connect();load();
+</script>
+</body></html>
