@@ -43,6 +43,8 @@ nav button.on{color:var(--ac)}
 #t.s{opacity:1}
 #md{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:20}
 #md>div{background:var(--card);width:100%;max-width:680px;margin:auto;border-radius:18px 18px 0 0;padding:14px;max-height:90vh;overflow:auto}
+.hero{background:linear-gradient(120deg,#ff6a00,#7c3aed);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:2px}
+.hero span{font-size:13px;opacity:.9}.hrt{position:absolute;top:2px;right:8px;font-size:24px;color:#ff2d55;cursor:pointer;z-index:2}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--bg);color:var(--mut)}
 </style></head>
 <body>
@@ -68,7 +70,16 @@ console:`<rect x="30" y="4" width="40" height="60" rx="8" fill="${D}"/><rect x="
 ssd:`<rect x="16" y="12" width="68" height="44" rx="6" fill="${D}"/><rect x="24" y="20" width="30" height="13" rx="2" fill="${O}"/><rect x="60" y="20" width="16" height="13" rx="2" fill="${L}"/><path d="M24 44h52" stroke="${L}" stroke-width="2" stroke-dasharray="3 3"/>`,
 laptop:`<rect x="20" y="8" width="60" height="40" rx="3" fill="${D}"/><rect x="24" y="12" width="52" height="32" fill="url(#g)"/><path d="M8 52h84l-6 9H14z" fill="${L}"/>`
 };
-const RU={mouse:'Мышь',keyboard:'Клавиатура',headset:'Наушники',monitor:'Монитор',gamepad:'Геймпад',gpu:'Видеокарта',chair:'Кресло',console:'Консоль',ssd:'SSD',laptop:'Ноутбук'};
+Object.assign(ART,{
+mic:`<rect x="40" y="6" width="20" height="32" rx="10" fill="${D}"/><path d="M34 28a16 16 0 0 0 32 0M50 44v12M38 58h24" fill="none" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`,
+webcam:`<circle cx="50" cy="26" r="20" fill="${D}"/><circle cx="50" cy="26" r="11" fill="url(#g)"/><rect x="42" y="46" width="16" height="10" fill="${L}"/><rect x="34" y="56" width="32" height="6" rx="3" fill="${D}"/>`,
+mousepad:`<rect x="6" y="14" width="88" height="44" rx="8" fill="${D}"/><path d="M12 52h76" stroke="${O}" stroke-width="3"/><rect x="42" y="22" width="16" height="24" rx="8" fill="${L}"/>`,
+vr:`<rect x="12" y="16" width="76" height="34" rx="12" fill="${D}"/><rect x="18" y="22" width="26" height="22" rx="8" fill="url(#g)"/><rect x="56" y="22" width="26" height="22" rx="8" fill="url(#g)"/><path d="M12 33H4M88 33h8" stroke="${L}" stroke-width="5"/>`,
+ram:`<rect x="8" y="20" width="84" height="26" rx="3" fill="${D}"/><path d="M16 33h68" stroke="${O}" stroke-width="14" stroke-dasharray="12 6"/><path d="M10 52h80" stroke="${L}" stroke-width="4" stroke-dasharray="2 2"/>`,
+cpu:`<rect x="24" y="12" width="52" height="46" rx="5" fill="${D}"/><rect x="36" y="22" width="28" height="26" rx="3" fill="${O}"/><path d="M32 6v6M44 6v6M56 6v6M68 6v6M32 58v6M44 58v6M56 58v6M68 58v6" stroke="${L}" stroke-width="3"/>`,
+pcase:`<rect x="26" y="4" width="48" height="62" rx="5" fill="${D}"/><rect x="31" y="9" width="30" height="40" rx="3" fill="url(#g)"/><circle cx="46" cy="58" r="3" fill="${O}"/><rect x="64" y="12" width="5" height="34" rx="2" fill="${L}"/>`
+});
+const RU={mic:'Микрофон',webcam:'Веб-камера',mousepad:'Коврик',vr:'VR',ram:'Память',cpu:'Процессор',pcase:'Корпус',mouse:'Мышь',keyboard:'Клавиатура',headset:'Наушники',monitor:'Монитор',gamepad:'Геймпад',gpu:'Видеокарта',chair:'Кресло',console:'Консоль',ssd:'SSD',laptop:'Ноутбук'};
 const svg=t=>`<svg viewBox="0 0 100 70"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a00"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>${ART[t]||ART.console}</svg>`;
 const pic=p=>{const i=p.image||'';return /^https?:/.test(i)?`<img src="${esc(i)}" loading="lazy" alt="" onerror="this.outerHTML=svg('console')">`:svg(i.replace('svg:',''))};
 const DEMO=[
@@ -84,7 +95,32 @@ const DEMO=[
 ['Ноутбук Blaze 16"',109990,119990,'laptop',4.8,'Ryzen 7, 16 ГБ, 1 ТБ SSD, 165 Гц']
 ].map((a,i)=>({id:'d'+i,name:a[0],price:a[1],old_price:a[2],category:RU[a[3]],image:'svg:'+a[3],rating:a[4],description:a[5],stock:10}));
 
-let cfg=LS.get('cfg',{url:'',key:''}),sb=null,user=null,products=[],cart=LS.get('cart',{}),tab='shop',cat='Все',q='',sort='';
+const MORE=[
+['Мышь Viper Mini',1990,0,'mouse',4.5,'Лёгкая мышь 58 г, проводная'],
+['Мышь Phantom Wireless',6490,7490,'mouse',4.9,'Беспроводная, 80 часов работы'],
+['Клавиатура Blade 60%',4290,4990,'keyboard',4.6,'Компактная 60%, RGB-подсветка'],
+['Клавиатура Titan TKL',7990,0,'keyboard',4.8,'Без цифрового блока, алюминиевый корпус'],
+['Гарнитура Storm Wireless',7990,8990,'headset',4.7,'Беспроводная, шумоподавление'],
+['Наушники Pixel Lite',1790,0,'headset',4.2,'Лёгкие, для начинающих геймеров'],
+['Монитор Arc 24" 144Гц',13990,15990,'monitor',4.6,'IPS 1920×1080, 1 мс'],
+['Монитор Ultra 34" изогнутый',38990,42990,'monitor',4.8,'Ультравайд 3440×1440, 165 Гц'],
+['Геймпад Flash',2990,0,'gamepad',4.4,'Проводной, совместим с ПК'],
+['Видеокарта Rook 8GB',32990,36990,'gpu',4.6,'8 ГБ GDDR6, тихая система охлаждения'],
+['Видеокарта Apex 16GB',79990,89990,'gpu',4.9,'16 ГБ GDDR6X для 4K'],
+['Кресло Racer Pro',22990,26990,'chair',4.7,'Экокожа, откидная спинка до 180°'],
+['Консоль Nebula Pro',54990,0,'console',4.8,'2 ТБ, 4K 120 FPS'],
+['SSD Swift 2TB',12990,14990,'ssd',4.8,'2 ТБ NVMe, радиатор в комплекте'],
+['Ноутбук Spark 15"',74990,82990,'laptop',4.6,'Core i5, 16 ГБ, 512 ГБ SSD, 144 Гц'],
+['Микрофон Studio USB',5490,0,'mic',4.7,'Для стримов и записи, поп-фильтр'],
+['Веб-камера Lens 4K',6990,7990,'webcam',4.5,'4K 30 FPS, автофокус'],
+['Коврик Arena XXL',1290,1590,'mousepad',4.6,'900×400 мм, прошитые края'],
+['VR-шлем Horizon',29990,34990,'vr',4.5,'Автономный, 128 ГБ'],
+['Память 32GB DDR5',9990,11490,'ram',4.8,'Комплект 2×16 ГБ, 6000 МГц'],
+['Процессор Core X9',28990,0,'cpu',4.9,'8 ядер, 5.4 ГГц'],
+['Корпус Cube Glass',8490,9490,'pcase',4.5,'Закалённое стекло, 4 вентилятора']
+].map((a,i)=>({id:'e'+i,name:a[0],price:a[1],old_price:a[2],category:RU[a[3]],image:'svg:'+a[3],rating:a[4],description:a[5],stock:10}));
+DEMO.push(...MORE);
+let cfg=LS.get('cfg',{url:'',key:''}),sb=null,user=null,products=[],cart=LS.get('cart',{}),tab='shop',cat='Все',q='',sort='',promo='',fav=LS.get('fav',{});
 function connect(){sb=null;if(cfg.url&&cfg.key&&window.supabase){try{sb=supabase.createClient(cfg.url,cfg.key)}catch(e){toast('Ошибка ключей')}}$('#mode').textContent=sb?'online':'демо'}
 function toast(m){const t=$('#t');t.textContent=m;t.className='s';setTimeout(()=>t.className='',2000)}
 async function load(){
@@ -96,33 +132,35 @@ async function load(){
 }
 const saveCart=()=>LS.set('cart',cart);
 const cartItems=()=>Object.entries(cart).map(([id,n])=>({p:products.find(x=>x.id==id),n})).filter(x=>x.p);
-const total=()=>cartItems().reduce((s,x)=>s+x.p.price*x.n,0);
+const sub=()=>cartItems().reduce((s,x)=>s+x.p.price*x.n,0);
+const total=()=>Math.round(sub()*(promo.toUpperCase()=='GAME10'?0.9:1));
+function tf(id){fav[id]?delete fav[id]:fav[id]=1;LS.set('fav',fav);render()}
 const cnt=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 const fmt=n=>Number(n).toLocaleString('ru-RU');
 function add(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];saveCart();render()}
 function go(t){tab=t;render();scrollTo(0,0)}
 function render(){
-  $('#nav').innerHTML=[['shop','🏠','Каталог'],['cart','🛒','Корзина'+(cnt()?' ('+cnt()+')':'')],['admin','⚙️','Админ'],['set','🔌','Supabase']]
+  $('#nav').innerHTML=[['shop','🏠','Каталог'],['cart','🛒','Корзина'+(cnt()?' ('+cnt()+')':'')],['admin','⚙️','Админ'],['my','📦','Заказы'],['set','🔌','Supabase']]
     .map(([k,i,l])=>`<button class="${tab==k?'on':''}" onclick="go('${k}')">${i}<br>${l}</button>`).join('');
-  $('#app').innerHTML={shop:vShop,cart:vCart,admin:vAdmin,set:vSet}[tab]();
+  $('#app').innerHTML={shop:vShop,cart:vCart,my:vMy,admin:vAdmin,set:vSet}[tab]();
   if(tab=='admin'&&(!sb||user))loadOrders();
 }
 function filtered(){
-  let l=products.filter(p=>(cat=='Все'||p.category==cat)&&p.name.toLowerCase().includes(q.toLowerCase()));
-  if(sort=='a')l.sort((x,y)=>x.price-y.price);if(sort=='d')l.sort((x,y)=>y.price-x.price);
+  let l=products.filter(p=>(cat=='Все'||(cat=='Избранное'?fav[p.id]:p.category==cat))&&p.name.toLowerCase().includes(q.toLowerCase()));
+  if(sort=='a')l.sort((x,y)=>x.price-y.price);if(sort=='r')l.sort((x,y)=>y.rating-x.rating);if(sort=='d')l.sort((x,y)=>y.price-x.price);
   return l;
 }
 function vShop(){
-  const cats=['Все',...new Set(products.map(p=>p.category).filter(Boolean))];
-  return `<div class="bar"><input placeholder="🔍 Найти устройство" value="${esc(q)}" oninput="q=this.value;grid()" style="flex:1">
-  <select onchange="sort=this.value;grid()"><option value="">Сортировка</option><option value="a" ${sort=='a'?'selected':''}>Дешевле</option><option value="d" ${sort=='d'?'selected':''}>Дороже</option></select></div>
+  const cats=['Все','Избранное',...new Set(products.map(p=>p.category).filter(Boolean))];
+  return `<div class="hero"><b>🔥 Неделя геймера</b><span>Скидки до −30% · промокод GAME10 даёт ещё −10%</span></div><div class="bar"><input placeholder="🔍 Найти устройство" value="${esc(q)}" oninput="q=this.value;grid()" style="flex:1">
+  <select onchange="sort=this.value;grid()"><option value="">Сортировка</option><option value="a" ${sort=='a'?'selected':''}>Дешевле</option><option value="d" ${sort=='d'?'selected':''}>Дороже</option><option value="r" ${sort=='r'?'selected':''}>По рейтингу</option></select></div>
   <div class="chips">${cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat=this.dataset.c;render()" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="grid" id="g">${gridHtml()}</div>`;
 }
 function gridHtml(){
   const l=filtered();if(!l.length)return '<p class="m">Ничего не найдено</p>';
   return l.map(p=>{const disc=p.old_price>p.price?Math.round(100-p.price/p.old_price*100):0;
-  return `<div class="p" onclick="show('${p.id}')"><div class="img">${pic(p)}${disc?`<span class="bdg">−${disc}%</span>`:''}</div>
+  return `<div class="p" onclick="show('${p.id}')"><div class="img">${pic(p)}<span class="hrt" onclick="event.stopPropagation();tf('${p.id}')">${fav[p.id]?'♥':'♡'}</span>${disc?`<span class="bdg">−${disc}%</span>`:''}</div>
   <div class="nm">${esc(p.name)}</div><div class="m"><span class="st">★</span> ${p.rating||'—'} · ${esc(p.category)}</div>
   <div class="pr">${fmt(p.price)} ₽${disc?`<s>${fmt(p.old_price)}</s>`:''}</div>
   <button onclick="event.stopPropagation();add('${p.id}',1);toast('В корзине')" ${p.stock<=0?'disabled':''}>${p.stock<=0?'Нет в наличии':'Купить'}</button></div>`}).join('');
@@ -142,7 +180,7 @@ function vCart(){
   return `<h2>Корзина</h2>${it.map(({p,n})=>`<div class="row"><div class="img">${pic(p)}</div>
   <div><b>${esc(p.name)}</b><div class="pr" style="font-size:15px">${fmt(p.price*n)} ₽</div></div>
   <div class="q"><button class="g" onclick="add('${p.id}',-1)">−</button>${n}<button class="g" onclick="add('${p.id}',1)">+</button></div></div>`).join('')}
-  <h2>Итого: ${fmt(total())} ₽</h2>
+  <input placeholder="Промокод (попробуйте GAME10)" value="${esc(promo)}" onchange="promo=this.value;render()"><h2>Итого: ${fmt(total())} ₽${promo.toUpperCase()=='GAME10'?' <small class="m">(−10%)</small>':''}</h2>
   <input id="cn" placeholder="Имя"><input id="cp" type="tel" placeholder="Телефон"><textarea id="ca" placeholder="Адрес доставки" rows="2"></textarea>
   <button class="w" onclick="order()">Оформить заказ</button>`;
 }
@@ -152,7 +190,11 @@ async function order(){
   if(!o.customer_name||o.phone.length<5||!o.address)return toast('Заполните все поля');
   if(sb){const {error}=await sb.from('orders').insert(o);if(error)return toast('Ошибка: '+error.message)}
   else{const os=LS.get('orders',[]);os.unshift({...o,id:Date.now(),created_at:new Date().toISOString()});LS.set('orders',os)}
-  cart={};saveCart();toast('Заказ оформлен ✅');go('shop');
+  const my=LS.get('my',[]);my.unshift({...o,created_at:new Date().toISOString()});LS.set('my',my);cart={};promo='';saveCart();toast('Заказ оформлен ✅');go('my');
+}
+function vMy(){
+  const l=LS.get('my',[]);
+  return '<h2>Мои заказы</h2>'+(l.length?l.map(o=>`<div class="row"><div><b>${fmt(o.total)} ₽</b><div class="m">${new Date(o.created_at).toLocaleString('ru-RU')}</div><div class="m">${o.items.map(i=>esc(i.name)+'×'+i.qty).join(', ')}</div></div></div>`).join(''):'<p class="m">Вы ещё ничего не заказывали</p>');
 }
 function vAdmin(){
   if(sb&&!user)return `<h2>Вход администратора</h2><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Пароль">
@@ -162,8 +204,8 @@ function vAdmin(){
   <select id="at">${Object.entries(RU).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
   <input id="ai" placeholder="Ссылка на фото (необязательно)"><input id="as" type="number" placeholder="Остаток" value="10">
   <input id="ad" placeholder="Описание"><button class="w" onclick="addProd()">Добавить</button>
-  <h2>Товары</h2>${products.map(p=>`<div class="row"><div class="img">${pic(p)}</div><div><b>${esc(p.name)}</b><div class="m">${fmt(p.price)} ₽ · ост. ${p.stock}</div></div>
-  <button class="d" onclick="delProd('${p.id}')">✕</button></div>`).join('')}
+  <h2>Товары</h2><button class="g w" style="margin-bottom:8px" onclick="seed()">Загрузить 32 демо-товара</button>${products.map(p=>`<div class="row"><div class="img">${pic(p)}</div><div><b>${esc(p.name)}</b><div class="m">${fmt(p.price)} ₽ · ост. ${p.stock}</div></div>
+  <button class="g" onclick="editProd('${p.id}')">✎</button><button class="d" onclick="delProd('${p.id}')">✕</button></div>`).join('')}
   <h2>Заказы</h2><div id="ord" class="m">Загрузка…</div>
   ${user?'<button class="g w" style="margin-top:10px" onclick="logout()">Выйти</button>':''}`;
 }
@@ -172,7 +214,7 @@ async function loadOrders(){
   if(sb){const {data,error}=await sb.from('orders').select('*').order('created_at',{ascending:false});if(error){el.textContent=error.message;return}os=data}
   else os=LS.get('orders',[]);
   el.innerHTML=os.length?os.map(o=>`<div class="row"><div><b>${esc(o.customer_name)}</b> · ${esc(o.phone)}<div class="m">${esc(o.address)}</div>
-  <div class="m">${o.items.map(i=>esc(i.name)+'×'+i.qty).join(', ')}</div></div><b>${fmt(o.total)} ₽</b></div>`).join(''):'Заказов пока нет';
+  <div class="m">${o.items.map(i=>esc(i.name)+'×'+i.qty).join(', ')}</div></div><b>${fmt(o.total)} ₽</b>${sb?`<button class="g" onclick="setSt('${o.id}','${o.status=='done'?'new':'done'}')">${o.status=='done'?'✅':'⏳'}</button>`:''}</div>`).join(''):'Заказов пока нет';
 }
 async function login(){const {data,error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});if(error)return toast('Ошибка входа');user=data.user;render()}
 async function logout(){await sb.auth.signOut();user=null;render()}
@@ -189,6 +231,21 @@ async function delProd(id){
   if(!confirm('Удалить товар?'))return;
   if(sb){const {error}=await sb.from('products').delete().eq('id',id);if(error)return toast(error.message);await load()}
   else{products=products.filter(p=>p.id!=id);LS.set('products',products);render()}
+}
+async function editProd(id){
+  const p=products.find(x=>x.id==id),pr=prompt('Цена',p.price);if(pr===null)return;
+  const st=prompt('Остаток',p.stock);if(st===null)return;
+  const u={price:+pr||p.price,stock:+st>=0?+st:p.stock};
+  if(sb){const {error}=await sb.from('products').update(u).eq('id',id);if(error)return toast(error.message);await load()}
+  else{Object.assign(p,u);LS.set('products',products);render()}
+}
+async function setSt(id,s){const {error}=await sb.from('orders').update({status:s}).eq('id',id);if(error)return toast(error.message);loadOrders()}
+async function seed(){
+  if(!confirm('Заменить все товары демо-набором?'))return;
+  const rows=DEMO.map(({id,...r})=>r);
+  if(sb){let e=(await sb.from('products').delete().not('id','is',null)).error;if(!e)e=(await sb.from('products').insert(rows)).error;if(e)return toast(e.message);await load()}
+  else{products=DEMO.slice();LS.set('products',products);render()}
+  toast('Готово');
 }
 function vSet(){
   return `<h2>Подключение к Supabase</h2><p class="m" style="margin-bottom:8px">Project Settings → API. Сначала выполните schema.sql.</p>
